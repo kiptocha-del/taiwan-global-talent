@@ -14,6 +14,7 @@ use Database\Seeders\RoleSeeder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -193,6 +194,25 @@ class LessonProgressTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Student/Course/Show')
                 ->where('enrollment.completed_lesson_ids', [$done->id]));
+    }
+
+    public function test_course_page_links_lesson_files_to_the_storage_disk(): void
+    {
+        Storage::fake('s3');
+
+        $this->lessons->first()->update([
+            'pdf_path' => 'modules/documents/handout.pdf',
+            'video_path' => 'modules/videos/intro.mp4',
+        ]);
+
+        $this->actingAs($this->student)
+            ->get(route('student.courses.show', [$this->module->category->slug, $this->module->id]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('module.lessons.0.pdf_url', Storage::disk('s3')->url('modules/documents/handout.pdf'))
+                ->where('module.lessons.0.video_file_url', Storage::disk('s3')->url('modules/videos/intro.mp4'))
+                ->where('module.lessons.1.pdf_url', null)
+                ->where('module.lessons.1.video_file_url', null));
     }
 
     private function complete(Lesson $lesson): TestResponse

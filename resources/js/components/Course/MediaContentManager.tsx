@@ -28,11 +28,11 @@ export default function MediaContentManager({
                             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                             allowFullScreen
                         ></iframe>
-                    ) : lesson.video_path ? (
+                    ) : lesson.video_file_url ? (
                         <video
                             className="h-full w-full"
                             controls
-                            src={`/storage/${lesson.video_path}`}
+                            src={lesson.video_file_url}
                         />
                     ) : (
                         <div className="flex h-full items-center justify-center text-sm text-muted">
@@ -96,7 +96,7 @@ export default function MediaContentManager({
 
         case 'pdf': {
             // 🌟 FIX: Menggunakan kurung kurawal curly braces pada statement IF
-            if (!lesson.pdf_path) {
+            if (!lesson.pdf_url) {
                 return null;
             }
 
@@ -116,7 +116,7 @@ export default function MediaContentManager({
                         </div>
                     </div>
                     <a
-                        href={`/storage/${lesson.pdf_path}`}
+                        href={lesson.pdf_url}
                         target="_blank"
                         rel="noreferrer"
                         className="flex items-center gap-1.5 rounded-xl bg-brand-strong px-4 py-2 text-xs font-bold text-on-brand transition-colors hover:bg-brand-strong"

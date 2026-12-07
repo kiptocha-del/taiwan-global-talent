@@ -132,7 +132,9 @@ class CourseController extends Controller
                     'content_type' => $lesson->content_type ?? 'text',
                     'video_url' => $lesson->video_url,
                     'video_path' => $lesson->video_path,
+                    'video_file_url' => $lesson->video_path ? Storage::disk('s3')->url($lesson->video_path) : null,
                     'pdf_path' => $lesson->pdf_path,
+                    'pdf_url' => $lesson->pdf_path ? Storage::disk('s3')->url($lesson->pdf_path) : null,
                     'sentence_hanzi' => $lesson->sentence_hanzi,
 
                     'audios' => $lesson->audios->map(fn ($a) => [
