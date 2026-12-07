@@ -52,15 +52,19 @@ return [
         // configured, such as a fresh local checkout, the same disk name is
         // served from local public storage so pages that build file URLs
         // still render. Run `php artisan storage:link` once for that mode.
-        's3' => env('AWS_BUCKET') ? [
+        //
+        // Each setting reads an R2_* name first and falls back to the AWS_*
+        // name. Vercel reserves AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY,
+        // so the hosted site must supply the keys under the R2_* names.
+        's3' => env('R2_BUCKET', env('AWS_BUCKET')) ? [
             'driver' => 's3',
-            'key' => env('AWS_ACCESS_KEY_ID'),
-            'secret' => env('AWS_SECRET_ACCESS_KEY'),
-            'region' => env('AWS_DEFAULT_REGION', 'auto'),
-            'bucket' => env('AWS_BUCKET'),
-            'url' => env('AWS_URL'),
-            'endpoint' => env('AWS_ENDPOINT'),
-            'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
+            'key' => env('R2_ACCESS_KEY_ID', env('AWS_ACCESS_KEY_ID')),
+            'secret' => env('R2_SECRET_ACCESS_KEY', env('AWS_SECRET_ACCESS_KEY')),
+            'region' => env('R2_REGION', env('AWS_DEFAULT_REGION', 'auto')),
+            'bucket' => env('R2_BUCKET', env('AWS_BUCKET')),
+            'url' => env('R2_URL', env('AWS_URL')),
+            'endpoint' => env('R2_ENDPOINT', env('AWS_ENDPOINT')),
+            'use_path_style_endpoint' => env('R2_USE_PATH_STYLE_ENDPOINT', env('AWS_USE_PATH_STYLE_ENDPOINT', false)),
             'throw' => false,
             'report' => false,
         ] : [
