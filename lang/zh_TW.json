@@ -23,7 +23,7 @@
     "Comments": "留言",
     "Company": "公司",
     "e.g. 10 hours": "例如：10 小時",
-    "The ID from the URL: https://docs.google.com/presentation/d/[TEMPLATE_ID]/edit": "網址中的 ID：https://docs.google.com/presentation/d/[TEMPLATE_ID]/edit",
+    "Optional. A4 landscape JPG, up to 5 MB. Leave empty to use the standard design.": "選填。A4 橫向 JPG，最大 5 MB。留空則使用標準設計。",
     "Account email": "帳號電子郵件",
     "Company name": "公司名稱",
     "Contact person": "聯絡人",

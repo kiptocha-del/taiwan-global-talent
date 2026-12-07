@@ -43,8 +43,12 @@ export default function CertificateIndex({ modules = [] }: Props) {
             );
 
             if (!response.ok) {
-                const errorData = await response.json();
-                alert(errorData.message || 'Failed to process certificate.');
+                const errorData = await response.json().catch(() => ({}));
+                alert(
+                    errorData.error ||
+                        errorData.message ||
+                        'Failed to process certificate.',
+                );
                 setIsPopupOpen(false);
 
                 return;

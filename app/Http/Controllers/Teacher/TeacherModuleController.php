@@ -6,18 +6,23 @@ use App\Http\Controllers\Controller;
 use App\Models\CourseCategory;
 use App\Models\Module;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class TeacherModuleController extends Controller
 {
+    private const DISK = 's3';
+
+    private const CERTIFICATE_BACKGROUND_DIRECTORY = 'certificate-backgrounds';
+
     public function index(Request $request): Response
     {
         $query = Module::with(['category'])->withCount('lessons');
 
         if ($request->filled('category_id')) {
-            $query->where('category_id',$request->category_id);
+            $query->where('category_id', $request->category_id);
         }
 
         return Inertia::render('Teacher/Module/Index', [
@@ -37,12 +42,12 @@ class TeacherModuleController extends Controller
 
     public function store(Request $request)
     {
-        $validated =$request->validate([
+        $validated = $request->validate([
             'title' => 'required|string|max:255',
             'category_id' => 'required|exists:course_categories,id',
             'description' => 'required|string',
             'level' => 'required|string|max:255',
-            'google_slides_template_id' => 'required|string|max:255',
+            'certificate_background' => 'nullable|file|mimes:jpg,jpeg|max:5120',
             'is_published' => 'required|boolean',
         ]);
 
@@ -50,10 +55,10 @@ class TeacherModuleController extends Controller
             'teacher_id' => $request->user()->id,
             'category_id' => $validated['category_id'],
             'title' => $validated['title'],
-            'slug' => Str::slug($validated['title']) . '-' . time(),
+            'slug' => Str::slug($validated['title']).'-'.time(),
             'description' => $validated['description'],
             'level' => $validated['level'],
-            'google_slides_template_id' => $validated['google_slides_template_id'],
+            'certificate_background_path' => $request->file('certificate_background')?->store(self::CERTIFICATE_BACKGROUND_DIRECTORY, self::DISK),
             'status' => $validated['is_published'] ? 'published' : 'draft',
             'is_published' => $validated['is_published'],
         ]);
@@ -63,7 +68,7 @@ class TeacherModuleController extends Controller
 
     public function show(Module $module): Response
     {
-        $module->load(['category', 'lessons' => fn ($q) =>$q->orderBy('order')]);
+        $module->load(['category', 'lessons' => fn ($q) => $q->orderBy('order')]);
 
         return Inertia::render('Teacher/Module/Show', [
             'module' => $module,
@@ -78,14 +83,14 @@ class TeacherModuleController extends Controller
         ]);
     }
 
-    public function update(Request $request, Module$module)
+    public function update(Request $request, Module $module)
     {
-        $validated =$request->validate([
+        $validated = $request->validate([
             'title' => 'required|string|max:255',
             'category_id' => 'required|exists:course_categories,id',
             'description' => 'required|string',
             'level' => 'required|string|max:255',
-            'google_slides_template_id' => 'required|string|max:255',
+            'certificate_background' => 'nullable|file|mimes:jpg,jpeg|max:5120',
             'is_published' => 'required|boolean',
         ]);
 
@@ -94,10 +99,21 @@ class TeacherModuleController extends Controller
             'category_id' => $validated['category_id'],
             'description' => $validated['description'],
             'level' => $validated['level'],
-            'google_slides_template_id' => $validated['google_slides_template_id'],
             'status' => $validated['is_published'] ? 'published' : 'draft',
             'is_published' => $validated['is_published'],
         ]);
+
+        if ($request->hasFile('certificate_background')) {
+            $previousPath = $module->certificate_background_path;
+
+            $module->update([
+                'certificate_background_path' => $request->file('certificate_background')->store(self::CERTIFICATE_BACKGROUND_DIRECTORY, self::DISK),
+            ]);
+
+            if ($previousPath) {
+                Storage::disk(self::DISK)->delete($previousPath);
+            }
+        }
 
         return redirect()->route('teacher.modules.index')->with('success', 'Module updated successfully!');
     }
