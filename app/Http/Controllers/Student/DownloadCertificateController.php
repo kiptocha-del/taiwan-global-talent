@@ -108,7 +108,13 @@ class DownloadCertificateController extends Controller
             }
 
             // Return download langsung ke device browser user
-            return Storage::disk('s3')->download($certificate->pdf_path, __('Certificate')."-{$module->title}.pdf");
+            // Slashes and percent signs are not allowed in a download filename.
+            $title = str_replace(['/', chr(92), '%'], '-', $module->title);
+
+            return Storage::disk('s3')->download(
+                $certificate->pdf_path,
+                __('Certificate')."-{$title}.pdf"
+            );
 
         } catch (\Throwable $e) {
             report($e);

@@ -118,16 +118,29 @@ class CertificateDownloadTest extends TestCase
         $this->assertDatabaseCount('certificates', 0);
     }
 
-    public function test_missing_pdf_file_returns_not_found(): void
+    public function test_certificate_whose_file_is_missing_is_rebuilt_with_the_same_identity(): void
     {
         Enrollment::factory()->completed()->create($this->enrollmentKeys());
-        Certificate::create([
-            ...$this->enrollmentKeys(),
-            'pdf_path' => 'certificates/gone.pdf',
-        ]);
-        $this->mockGenerator()->shouldNotReceive('generate');
+        $original = $this->certificate(['pdf_path' => 'certificates/gone.pdf']);
+        $this->mockGenerator()->shouldReceive('generate')->once()->andReturnUsing($this->fakePdf());
 
-        $this->download()->assertNotFound()->assertJsonStructure(['error']);
+        $this->download()->assertOk()->assertDownload();
+
+        $certificate = Certificate::query()->sole();
+
+        $this->assertSame((string) $original->uuid, $certificate->uuid);
+        $this->assertSame($original->certificate_code, $certificate->certificate_code);
+        $this->assertNotSame('certificates/gone.pdf', $certificate->pdf_path);
+        Storage::disk('s3')->assertExists($certificate->pdf_path);
+    }
+
+    public function test_module_title_with_slashes_still_downloads(): void
+    {
+        $this->module->update(['title' => 'HSK 1 / Greetings 100%']);
+        Enrollment::factory()->completed()->create($this->enrollmentKeys());
+        $this->mockGenerator()->shouldReceive('generate')->once()->andReturnUsing($this->fakePdf());
+
+        $this->download()->assertOk()->assertDownload('Certificate-HSK 1 - Greetings 100-.pdf');
     }
 
     public function test_download_renders_a_real_pdf_for_the_students_module(): void

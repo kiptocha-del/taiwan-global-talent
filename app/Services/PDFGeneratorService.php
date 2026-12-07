@@ -7,6 +7,7 @@ use App\Models\Enrollment;
 use BaconQrCode\Common\ErrorCorrectionLevel;
 use BaconQrCode\Encoder\Encoder;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 use Spatie\LaravelPdf\Enums\Format;
 use Spatie\LaravelPdf\Facades\Pdf;
 
@@ -38,7 +39,10 @@ class PDFGeneratorService
 
         $path = "certificates/Certificate-{$certificate->certificate_code}.pdf";
 
-        Storage::disk(self::DISK)->put($path, $pdf);
+        // The disk is configured not to throw, so a rejected upload only shows up as false.
+        if (! Storage::disk(self::DISK)->put($path, $pdf)) {
+            throw new RuntimeException("The certificate PDF could not be stored at [{$path}].");
+        }
 
         return $path;
     }
