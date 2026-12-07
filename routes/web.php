@@ -3,6 +3,7 @@
 // Auth
 use App\Http\Controllers\Auth\AdminAuthController;
 use App\Http\Controllers\Auth\GoogleAuthController;
+use App\Http\Controllers\CertificateVerificationController;
 // Community (shared by student, teacher and company portals)
 use App\Http\Controllers\Community\CommunityController;
 // Company
@@ -38,6 +39,11 @@ Route::get('/get-involved', [PartnerInquiryController::class, 'index'])->name('g
 Route::post('/get-involved', [PartnerInquiryController::class, 'store'])
     ->middleware('throttle:5,1')
     ->name('get-involved.store');
+
+// Public page behind the QR code printed on every certificate
+Route::get('/certificates/verify/{uuid}', CertificateVerificationController::class)
+    ->middleware('throttle:30,1')
+    ->name('certificates.verify');
 
 Route::get('/login', [GoogleAuthController::class, 'index'])->name('login');
 

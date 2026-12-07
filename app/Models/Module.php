@@ -22,7 +22,7 @@ class Module extends Model
         'order',
         'status',
         'is_published',
-        'google_slides_template_id',
+        'certificate_background_path',
     ];
 
     public function users(): BelongsToMany

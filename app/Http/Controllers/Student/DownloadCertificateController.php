@@ -3,17 +3,16 @@
 namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
-use App\Models\Certificate;
 use App\Models\CourseCategory;
 use App\Models\Enrollment;
 use App\Models\Module;
-use App\Services\PDFGeneratorService;
+use App\Services\CertificateIssuer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\Response;
 
 class DownloadCertificateController extends Controller
 {
@@ -77,7 +76,7 @@ class DownloadCertificateController extends Controller
         ]);
     }
 
-    public function downloadCertificate(Request $request, Module $module)
+    public function downloadCertificate(Request $request, Module $module, CertificateIssuer $issuer): Response
     {
         $user = Auth::user();
 
@@ -91,37 +90,18 @@ class DownloadCertificateController extends Controller
             abort(403, 'You have not completed this course yet. Please complete all the lessons to download the certificate.');
         }
 
-        // 2. Check whether a certificate record already exists
-        $certificate = Certificate::where('user_id', $user->id)
-            ->where('module_id', $module->id)
-            ->first();
+        // 2. Reuse the student's certificate, or generate it now if the background job has not yet
+        try {
+            $certificate = $issuer->issueFor($user, $module);
+        } catch (\Throwable $e) {
+            report($e);
 
-        // 3. JIKA BELUM ADA, GENERATE LANGSUNG SAAT INI JUGA (SINKRON)
-        if (! $certificate) {
-            // Random unique certificate code
-            $temporaryCode = 'CERT-'.strtoupper(Str::random(12));
-
-            try {
-                $pdfService = new PDFGeneratorService;
-                $uploadedPath = $pdfService->generate($user, $module, $temporaryCode);
-
-                $certificate = Certificate::create([
-                    'user_id' => $user->id,
-                    'module_id' => $module->id,
-                    'certificate_code' => $temporaryCode,
-                    'pdf_path' => $uploadedPath,
-                    'issued_at' => now(),
-                ]);
-            } catch (\Throwable $e) {
-                report($e);
-
-                return response()->json([
-                    'error' => 'We could not generate your certificate right now. Please try again later.',
-                ], 500);
-            }
+            return response()->json([
+                'error' => 'We could not generate your certificate right now. Please try again later.',
+            ], 500);
         }
 
-        // 4. IF ALREADY EXISTS / JUST FINISHED CREATING, PROCEED DIRECTLY TO DOWNLOAD
+        // 3. Send the PDF to the browser
         try {
             if (empty($certificate->pdf_path) || ! Storage::disk('s3')->exists($certificate->pdf_path)) {
                 return response()->json(['error' => 'The physical PDF file was not found.'], 404);

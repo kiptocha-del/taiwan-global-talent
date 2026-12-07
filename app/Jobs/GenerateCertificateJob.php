@@ -4,13 +4,12 @@ namespace App\Jobs;
 
 use App\Models\Module;
 use App\Models\User;
-use App\Services\PDFGeneratorService;
+use App\Services\CertificateIssuer;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class GenerateCertificateJob implements ShouldQueue
@@ -30,21 +29,11 @@ class GenerateCertificateJob implements ShouldQueue
         $this->module = $module;
     }
 
-    public function handle(PDFGeneratorService $pdfService): void
+    public function handle(CertificateIssuer $issuer): void
     {
         try {
-            $certCode = 'CERT-'.strtoupper(uniqid());
-
-            // Generate PDF via Service
-            $filePath = $pdfService->generate($this->user, $this->module, $certCode);
-
-            // Simpan path file tersebut ke tabel enrollments
-            DB::table('enrollments')
-                ->where('user_id', $this->user->id)
-                ->where('module_id', $this->module->id)
-                ->update(['certificate_path' => $filePath]);
-
-        } catch (\Exception $e) {
+            $issuer->issueFor($this->user, $this->module);
+        } catch (\Throwable $e) {
             Log::error("Certificate generation failed for user {$this->user->id}: ".$e->getMessage());
         }
     }

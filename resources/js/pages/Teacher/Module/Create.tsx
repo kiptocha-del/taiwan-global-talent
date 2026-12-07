@@ -23,7 +23,7 @@ export default function Create({
         category_id: selected_category_id,
         level: selected_category_id === 1 ? 'HSK 1' : 'General',
         description: '',
-        google_slides_template_id: '',
+        certificate_background: null as File | null,
         is_published: true,
     });
 
@@ -128,22 +128,25 @@ export default function Create({
                                 {errors.description && <p className="mt-1 text-xs text-status-danger">{errors.description}</p>}
                             </div>
 
-                            {/* Google Slides Template ID */}
+                            {/* Certificate background */}
                             <div>
-                                <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-muted">
-                                    Google Slides Template ID (For Certificate)
+                                <label
+                                    htmlFor="certificate_background"
+                                    className="mb-2 block text-xs font-bold uppercase tracking-wider text-muted"
+                                >
+                                    Certificate Background
                                 </label>
                                 <input
-                                    type="text"
-                                    value={data.google_slides_template_id}
-                                    onChange={(e) => setData('google_slides_template_id', e.target.value)}
-                                    placeholder="1A2b3C4d5E6f7G8h9I0J..."
-                                    className="w-full rounded-xl border border-border px-4 py-2.5 text-sm focus:border-accent focus:ring-2 focus:ring-accent/20 outline-none"
+                                    id="certificate_background"
+                                    type="file"
+                                    accept="image/jpeg"
+                                    onChange={(e) => setData('certificate_background', e.target.files?.[0] ?? null)}
+                                    className="w-full rounded-xl border border-border px-4 py-2.5 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-accent-soft file:px-3 file:py-1 file:text-xs file:font-bold file:text-accent focus:border-accent focus:ring-2 focus:ring-accent/20 outline-none"
                                 />
                                 <p className="mt-1 text-[11px] text-muted flex items-center gap-1">
-                                    <HelpCircle className="h-3.5 w-3.5"/> {t('module.slidesHelp')} https://docs.google.com/presentation/d/<b>[TEMPLATE_ID]</b>/edit
+                                    <HelpCircle className="h-3.5 w-3.5"/> {t('module.certificateBackgroundHelp')}
                                 </p>
-                                {errors.google_slides_template_id && <p className="mt-1 text-xs text-status-danger">{errors.google_slides_template_id}</p>}
+                                {errors.certificate_background && <p className="mt-1 text-xs text-status-danger">{errors.certificate_background}</p>}
                             </div>
 
                             {/* Toggle Publish */}

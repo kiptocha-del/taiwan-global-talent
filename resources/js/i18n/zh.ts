@@ -232,5 +232,19 @@ export const zh: Dictionary = {
     'media.audioUnavailable': '此項目沒有可用的音訊。',
 
     'job.cityPlaceholder': '例如：台北',
-    'module.slidesHelp': '網址中的 ID：',
+    'verify.headTitle': '驗證證書',
+    'verify.validTitle': '此證書為真',
+    'verify.validBody': '由 Taiwan Global Talent Hub 核發。',
+    'verify.missingTitle': '查無此證書',
+    'verify.missingBody': '此連結與我們核發的任何證書都不相符。請確認連結已完整掃描或複製。',
+    'verify.awardedTo': '授予',
+    'verify.module': '單元',
+    'verify.course': '課程',
+    'verify.level': '等級',
+    'verify.issuedOn': '核發日期',
+    'verify.code': '證書編號',
+    'verify.backHome': '返回首頁',
+
+    'module.certificateBackgroundHelp':
+        '選填。A4 橫向 JPG，最大 5 MB。留空則使用標準設計。',
 };

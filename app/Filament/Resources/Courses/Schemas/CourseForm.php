@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Courses\Schemas;
 
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -43,12 +44,15 @@ class CourseForm
                     ->required()
                     ->columnSpanFull(),
 
-                TextInput::make('google_slides_template_id')
-                    ->label('Google Slides Template ID')
-                    ->helperText(__('The ID from the URL: https://docs.google.com/presentation/d/[TEMPLATE_ID]/edit'))
-                    ->placeholder('1A2b3C4d5E6f7G8h9I0J...')
-                    ->columnSpanFull()
-                    ->required(),
+                FileUpload::make('certificate_background_path')
+                    ->label('Certificate Background')
+                    ->helperText(__('Optional. A4 landscape JPG, up to 5 MB. Leave empty to use the standard design.'))
+                    ->acceptedFileTypes(['image/jpeg'])
+                    ->disk('s3')
+                    ->directory('certificate-backgrounds')
+                    ->maxSize(5120)
+                    ->imagePreviewHeight('200')
+                    ->columnSpanFull(),
 
                 // --- REPEATER UNTUK LESSONS ---
                 Repeater::make('lessons')

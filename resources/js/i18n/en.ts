@@ -267,5 +267,21 @@ export const en = {
 
     // Company and teacher portals
     'job.cityPlaceholder': 'e.g. Taipei',
-    'module.slidesHelp': 'The ID from the URL:',
+    // Public certificate verification
+    'verify.headTitle': 'Verify a certificate',
+    'verify.validTitle': 'This certificate is genuine',
+    'verify.validBody': 'It was issued by Taiwan Global Talent Hub.',
+    'verify.missingTitle': 'No certificate found',
+    'verify.missingBody':
+        'This link does not match any certificate we have issued. Check that it was scanned or copied in full.',
+    'verify.awardedTo': 'Awarded to',
+    'verify.module': 'Module',
+    'verify.course': 'Course',
+    'verify.level': 'Level',
+    'verify.issuedOn': 'Issued on',
+    'verify.code': 'Certificate code',
+    'verify.backHome': 'Back to home',
+
+    'module.certificateBackgroundHelp':
+        'Optional. A4 landscape JPG, up to 5 MB. Leave empty to use the standard design.',
 } as const;

@@ -259,5 +259,20 @@ export const id: Dictionary = {
     'media.audioUnavailable': 'Audio untuk item ini tidak tersedia.',
 
     'job.cityPlaceholder': 'mis. Taipei',
-    'module.slidesHelp': 'ID dari URL:',
+    'verify.headTitle': 'Verifikasi sertifikat',
+    'verify.validTitle': 'Sertifikat ini asli',
+    'verify.validBody': 'Diterbitkan oleh Taiwan Global Talent Hub.',
+    'verify.missingTitle': 'Sertifikat tidak ditemukan',
+    'verify.missingBody':
+        'Tautan ini tidak cocok dengan sertifikat mana pun yang kami terbitkan. Pastikan tautan dipindai atau disalin secara lengkap.',
+    'verify.awardedTo': 'Diberikan kepada',
+    'verify.module': 'Modul',
+    'verify.course': 'Kursus',
+    'verify.level': 'Tingkat',
+    'verify.issuedOn': 'Diterbitkan pada',
+    'verify.code': 'Kode sertifikat',
+    'verify.backHome': 'Kembali ke beranda',
+
+    'module.certificateBackgroundHelp':
+        'Opsional. JPG A4 lanskap, maksimal 5 MB. Kosongkan untuk memakai desain standar.',
 };

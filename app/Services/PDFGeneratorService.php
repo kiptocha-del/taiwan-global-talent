@@ -2,98 +2,160 @@
 
 namespace App\Services;
 
-use App\Models\Module;
-use App\Models\User;
-use Exception;
-use Google\Client;
-use Google\Service\Drive;
-use Google\Service\Drive\DriveFile;
-use Google\Service\Slides;
-use Google\Service\Slides\BatchUpdatePresentationRequest;
-use Google\Service\Slides\Request;
-use Illuminate\Support\Facades\Log;
+use App\Models\Certificate;
+use App\Models\Enrollment;
+use BaconQrCode\Common\ErrorCorrectionLevel;
+use BaconQrCode\Encoder\Encoder;
 use Illuminate\Support\Facades\Storage;
+use Spatie\LaravelPdf\Enums\Format;
+use Spatie\LaravelPdf\Facades\Pdf;
 
 class PDFGeneratorService
 {
-    protected Drive $driveService;
+    private const DISK = 's3';
 
-    protected Slides $slidesService;
+    /**
+     * Blank modules left around the QR code so scanners can find its edges.
+     */
+    private const QR_QUIET_ZONE = 4;
 
-    public function __construct()
+    /**
+     * Smallest font size, in points, a long name or title is shrunk to.
+     */
+    private const MIN_FONT_SIZE = 12;
+
+    /**
+     * Render the certificate to a PDF, store it, and return its path on the disk.
+     */
+    public function generate(Certificate $certificate): string
     {
-        $client = new Client;
+        $pdf = Pdf::view('certificates.default', $this->viewData($certificate))
+            ->driver('dompdf')
+            ->format(Format::A4)
+            ->landscape()
+            ->margins(0, 0, 0, 0)
+            ->generatePdfContent();
 
-        $clientId = config('services.google.client_id');
-        $clientSecret = config('services.google.client_secret');
-        $refreshToken = config('services.google.refresh_token');
+        $path = "certificates/Certificate-{$certificate->certificate_code}.pdf";
 
-        if (! $clientId || ! $clientSecret || ! $refreshToken) {
-            throw new Exception('Google certificate credentials are not configured.');
-        }
+        Storage::disk(self::DISK)->put($path, $pdf);
 
-        $client->setClientId($clientId);
-        $client->setClientSecret($clientSecret);
-        $client->addScope([Drive::DRIVE, Slides::PRESENTATIONS]);
-        $client->setAccessType('offline');
-
-        $token = $client->fetchAccessTokenWithRefreshToken($refreshToken);
-        if (isset($token['error'])) {
-            throw new Exception('Google OAuth Error: '.($token['error_description'] ?? $token['error']));
-        }
-
-        $client->setAccessToken($token);
-
-        $this->driveService = new Drive($client);
-        $this->slidesService = new Slides($client);
+        return $path;
     }
 
-    public function generate(User $user, Module $module, string $certCode): string
+    /**
+     * Everything the certificate template prints for this student and module.
+     *
+     * @return array{
+     *     name: string,
+     *     nameSize: int,
+     *     module: string,
+     *     moduleSize: int,
+     *     course: string,
+     *     level: string,
+     *     teacher: string,
+     *     code: string,
+     *     completedDate: string,
+     *     issuedDate: string,
+     *     verifyUrl: string,
+     *     qrCode: string,
+     *     background: string|null,
+     * }
+     */
+    public function viewData(Certificate $certificate): array
     {
-        $templateId = $module->google_slides_template_id;
+        $module = $certificate->module->loadMissing(['category', 'teacher']);
 
-        if (! $templateId) {
-            throw new Exception("Google Slides Template is not set for course: {$module->title}");
+        $completedAt = Enrollment::query()
+            ->where('user_id', $certificate->user_id)
+            ->where('module_id', $certificate->module_id)
+            ->value('completed_at') ?? $certificate->issued_at;
+
+        $verifyUrl = route('certificates.verify', $certificate->uuid);
+
+        $name = (string) $certificate->user->name;
+        $title = (string) $module->title;
+
+        return [
+            'name' => $name,
+            'nameSize' => $this->fittedFontSize($name, 32),
+            'module' => $title,
+            'moduleSize' => $this->fittedFontSize($title, 20),
+            'course' => (string) $module->category?->name,
+            'level' => (string) $module->level,
+            'teacher' => (string) $module->teacher?->name,
+            'code' => $certificate->certificate_code,
+            'completedDate' => $completedAt->translatedFormat('d F Y'),
+            'issuedDate' => $certificate->issued_at->translatedFormat('d F Y'),
+            'verifyUrl' => $verifyUrl,
+            'qrCode' => $this->qrCode($verifyUrl),
+            'background' => $this->background($module->certificate_background_path),
+        ];
+    }
+
+    /**
+     * Largest font size, in points, that keeps the text on one line of the certificate.
+     *
+     * The template gives each line 237mm (about 670pt); a bold character
+     * averages two thirds of the font size in width.
+     */
+    private function fittedFontSize(string $text, int $preferred): int
+    {
+        $fitted = (int) floor(650 / (max(mb_strlen($text), 1) * 0.66));
+
+        return max(self::MIN_FONT_SIZE, min($preferred, $fitted));
+    }
+
+    /**
+     * The module's own certificate background as a data URI, or null to use the default design.
+     */
+    private function background(?string $path): ?string
+    {
+        if (! $path || ! Storage::disk(self::DISK)->exists($path)) {
+            return null;
         }
 
-        // Proses Google Drive & Slides API ...
-        $copyFile = $this->driveService->files->copy($templateId, new DriveFile([
-            'name' => "Temp_Cert_{$certCode}_{$user->name}",
-        ]));
+        return 'data:image/jpeg;base64,'.base64_encode(Storage::disk(self::DISK)->get($path));
+    }
 
-        $documentId = $copyFile->getId();
+    /**
+     * A QR code for the URL as an SVG data URI.
+     *
+     * Drawn as plain rectangles so it needs no image extension and stays sharp in print.
+     */
+    private function qrCode(string $url): string
+    {
+        $matrix = Encoder::encode($url, ErrorCorrectionLevel::M())->getMatrix();
+        $size = $matrix->getWidth() + self::QR_QUIET_ZONE * 2;
+        $rects = '';
 
-        try {
-            // Replace placeholder ...
-            $requests = [
-                new Request(['replaceAllText' => ['containsText' => ['text' => '{{name}}', 'matchCase' => true], 'replaceText' => $user->name]]),
-                new Request(['replaceAllText' => ['containsText' => ['text' => '{{module}}', 'matchCase' => true], 'replaceText' => $module->title]]),
-                new Request(['replaceAllText' => ['containsText' => ['text' => '{{code}}', 'matchCase' => true], 'replaceText' => $certCode]]),
-                new Request(['replaceAllText' => ['containsText' => ['text' => '{{date}}', 'matchCase' => true], 'replaceText' => now()->translatedFormat('d F Y')]]),
-            ];
+        for ($y = 0; $y < $matrix->getHeight(); $y++) {
+            $runStart = null;
 
-            $batchUpdateRequest = new BatchUpdatePresentationRequest(['requests' => $requests]);
-            $this->slidesService->presentations->batchUpdate($documentId, $batchUpdateRequest);
+            for ($x = 0; $x <= $matrix->getWidth(); $x++) {
+                $isDark = $x < $matrix->getWidth() && $matrix->get($x, $y) === 1;
 
-            // Export to PDF format
-            $response = $this->driveService->files->export($documentId, 'application/pdf', ['alt' => 'media']);
-            $pdfContent = $response->getBody()->getContents();
-
-            $filename = "certificates/Certificate-{$certCode}.pdf";
-
-            // Upload langsung ke Cloudflare R2 / S3
-            Storage::disk('s3')->put($filename, $pdfContent);
-            ob_end_clean();
-
-            return $filename;
-
-        } finally {
-            // Delete temporary file in Drive to prevent storage accumulation
-            try {
-                $this->driveService->files->delete($documentId);
-            } catch (Exception $e) {
-                Log::error('Failed to delete Google Slides temp file: '.$e->getMessage());
+                if ($isDark && $runStart === null) {
+                    $runStart = $x;
+                } elseif (! $isDark && $runStart !== null) {
+                    $rects .= sprintf(
+                        '<rect x="%d" y="%d" width="%d" height="1"/>',
+                        $runStart + self::QR_QUIET_ZONE,
+                        $y + self::QR_QUIET_ZONE,
+                        $x - $runStart,
+                    );
+                    $runStart = null;
+                }
             }
         }
+
+        $svg = sprintf(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="%1$d" height="%1$d" viewBox="0 0 %1$d %1$d">'
+            .'<rect width="%1$d" height="%1$d" fill="#ffffff"/><g fill="#000000">%2$s</g></svg>',
+            $size,
+            $rects,
+        );
+
+        return 'data:image/svg+xml;base64,'.base64_encode($svg);
     }
 }
