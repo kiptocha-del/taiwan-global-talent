@@ -56,7 +56,7 @@ export const id: Dictionary = {
     'questions.q1Link': 'Jelajahi pembelajaran Mandarin',
     'questions.q2Title': 'Dokumen beasiswa mana yang harus disiapkan dulu?',
     'questions.q2Desc':
-        'Susun transkrip, surat rekomendasi, bukti kemampuan bahasa, dan tanggal pendaftaran untuk jalur MOE, TaiwanICDF, dan universitas.',
+        'Susun sertifikat, transkrip, surat rekomendasi, bukti kemampuan bahasa, dan tanggal pendaftaran untuk jalur MOE, TaiwanICDF, dan universitas.',
     'questions.q2Link': 'Pahami jalur beasiswa',
     'questions.q3Title': 'Apa yang perlu dilihat perusahaan Taiwan?',
     'questions.q3Desc':

@@ -53,7 +53,7 @@ export const zh: Dictionary = {
     'questions.q1Link': '探索華語學習',
     'questions.q2Title': '獎學金文件該先準備哪些？',
     'questions.q2Desc':
-        '整理成績單、推薦信、語言證明與申請日期，涵蓋教育部、國合會與各大學的管道。',
+        '整理證書、成績單、推薦信、語言證明與申請日期，涵蓋教育部、國合會與各大學的管道。',
     'questions.q2Link': '了解獎學金管道',
     'questions.q3Title': '台灣雇主想看到什麼？',
     'questions.q3Desc':
