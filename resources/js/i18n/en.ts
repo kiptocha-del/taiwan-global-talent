@@ -59,7 +59,7 @@ export const en = {
     'questions.q1Link': 'Explore Mandarin learning',
     'questions.q2Title': 'Which scholarship documents come first?',
     'questions.q2Desc':
-        'Organize transcripts, recommendations, language proof, and application dates for MOE, TaiwanICDF, and university routes.',
+        'Organize certificates, transcripts, recommendation letters, language proof, and application dates for MOE, TaiwanICDF, and university routes.',
     'questions.q2Link': 'Understand scholarship paths',
     'questions.q3Title': 'What do Taiwan employers need to see?',
     'questions.q3Desc':
